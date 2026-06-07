@@ -1,129 +1,133 @@
-# ViralClip AI — Setup Guide
+# ViralClip AI — Setup Guide (v2)
 
-## What this script does
+## What this does
 1. Downloads any YouTube video
-2. AI (Groq / Llama 3) finds the best viral moments
-3. Cuts clips to 9:16 vertical format
-4. Burns captions onto the video
+2. AI (Groq / Llama 3.3) finds the best viral moments with exact timestamps
+3. Cuts clips to 9:16 vertical format with FFmpeg
+4. Burns captions onto the video using a real system font
 5. Uploads directly to your YouTube channel
 
 ---
 
-## Step 1 — Install Python
-Download from: https://python.org (version 3.9 or higher)
-✅ Tick "Add Python to PATH" during install
+## QUICK START (3 steps)
 
----
-
-## Step 2 — Install FFmpeg
-**Windows:**
-1. Go to https://ffmpeg.org/download.html
-2. Download the Windows build
-3. Extract it, copy the `bin` folder path
-4. Add it to System PATH (search "Environment Variables" in Windows)
-
-**Mac:**
+### Step 1 — Open viralclip.py and set your Groq key
+Line 14:
 ```
-brew install ffmpeg
+GROQ_API_KEY = "gsk_your_key_here"
 ```
+Get a FREE key at https://console.groq.com (no credit card)
 
-**Linux:**
+### Step 2 — Install Python + FFmpeg
+**Python:** https://python.org — tick "Add Python to PATH"
+
+**FFmpeg:**
+- Windows: https://ffmpeg.org/download.html → extract → add `bin/` folder to System PATH
+- Mac: `brew install ffmpeg`
+- Linux: `sudo apt install ffmpeg`
+
+### Step 3 — Run it
 ```
-sudo apt install ffmpeg
-```
-
----
-
-## Step 3 — Get your Groq API key (FREE)
-1. Go to https://console.groq.com
-2. Sign up (free, no credit card)
-3. Click "API Keys" → "Create API Key"
-4. Copy the key (starts with `gsk_`)
-5. Open `viralclip.py` and replace `YOUR_GROQ_API_KEY` on line 16
-
----
-
-## Step 4 — YouTube API setup (for auto-upload)
-Skip this if you just want clips saved to your PC.
-
-1. Go to https://console.cloud.google.com
-2. Create a new project (call it "ViralClip")
-3. Go to "APIs & Services" → "Enable APIs"
-4. Search "YouTube Data API v3" → Enable it
-5. Go to "Credentials" → "Create Credentials" → "OAuth client ID"
-6. Choose "Desktop app" → Download the JSON file
-7. Rename it to `client_secret.json`
-8. Put it in the same folder as `viralclip.py`
-
-First run will open a browser to connect your YouTube channel.
-
----
-
-## Step 5 — Run the script
-
-Open Terminal / Command Prompt in the script folder and run:
-
-```
-python viralclip.py https://youtube.com/watch?v=YOUR_VIDEO_ID
-```
-
-**Example:**
-```
-python viralclip.py https://www.youtube.com/watch?v=dQw4w9WgXcQ
+python viralclip.py https://youtube.com/watch?v=VIDEO_ID
 ```
 
 ---
 
 ## Output
-All clips saved in: `./viral_output/clips/`
+All clips saved in `./viral_output/clips/`
 
-Each clip:
 - `clip_01_final.mp4` — vertical 9:16 with captions burned in
 - `clip_02_final.mp4` — and so on...
-- `clips_metadata.json` — all titles, captions, descriptions
+- `clips_metadata.json` — all titles, captions, descriptions in one file
 
 ---
 
-## Customise settings
-Open `viralclip.py` and edit lines 16–26:
+## YouTube Auto-Upload (Optional)
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| GROQ_API_KEY | (your key) | Free from console.groq.com |
-| NUM_CLIPS | 5 | How many clips to make |
-| MAX_CLIP_LEN | 45 | Max seconds per clip |
-| NICHE | Auto-detect | Motivation, Finance, Tech, Comedy… |
-| CAPTION_STYLE | TikTok / Gen Z | Style of captions |
-| VIRAL_THRESHOLD | 70 | Min viral score (1-100) |
-| FONT_SIZE | 48 | Caption text size |
+Skip this if you just want clips saved to your PC.
+
+1. Go to https://console.cloud.google.com
+2. Create a new project (name it "ViralClip")
+3. Go to "APIs & Services" → "Enable APIs"
+4. Search "YouTube Data API v3" → Enable
+5. Go to "Credentials" → "Create Credentials" → "OAuth client ID"
+6. Choose "Desktop app" → Download the JSON
+7. Rename it to `client_secret.json`
+8. Put it in the same folder as `viralclip.py`
+
+First run opens a browser — log in to your YouTube channel once.
+After that, uploads happen automatically.
+
+---
+
+## Settings (edit lines 14–26 in viralclip.py)
+
+| Setting          | Default        | Description                          |
+|------------------|----------------|--------------------------------------|
+| GROQ_API_KEY     | (your key)     | Free from console.groq.com           |
+| NUM_CLIPS        | 5              | How many clips to generate           |
+| MAX_CLIP_LEN     | 45             | Max seconds per clip                 |
+| NICHE            | Auto-detect    | Motivation, Finance, Tech, Comedy…   |
+| CAPTION_STYLE    | TikTok / Gen Z | Style of captions                    |
+| VIRAL_THRESHOLD  | 70             | Min viral score to keep a clip       |
+| FONT_SIZE        | 52             | Caption text size on video           |
+
+---
+
+## What was fixed in v2
+
+1. **Caption burning** — now uses a temp file + auto-detects system fonts (no more broken captions on Windows)
+2. **Transcript cleaning** — properly removes VTT inline tags and duplicate lines
+3. **Timestamp validation** — clips are clamped to the actual video length, max length enforced
+4. **YouTube upload feedback** — clear message if `client_secret.json` is missing instead of silent skip
+5. **Font detection** — automatically finds DejaVu, Arial, Calibri, Helvetica depending on OS
 
 ---
 
 ## Troubleshooting
 
-**"FFmpeg not found"** → Install FFmpeg and add to PATH (Step 2)
+**"FFmpeg not found"**
+→ Install FFmpeg and add the `bin/` folder to your system PATH
 
-**"No transcript found"** → Video has no subtitles. AI will still work but less accurate.
+**"No transcript found"**
+→ Video has no auto-subtitles. AI will still work but timestamps may be less accurate.
 
-**"Upload failed"** → Check client_secret.json is in the right folder
+**"Upload failed"**
+→ Check `client_secret.json` is in the same folder as `viralclip.py`
 
-**"Rate limit"** → Groq free tier has limits. Wait 1 minute and try again.
+**Captions look broken**
+→ Install a font: on Linux run `sudo apt install fonts-dejavu`
+
+**"Rate limit" from Groq**
+→ Free tier allows ~30 requests/min. Wait 60 seconds and try again.
 
 ---
 
 ## Folder structure
 ```
 viralclip/
-├── viralclip.py          ← Main script
-├── client_secret.json    ← YouTube API (optional)
-├── youtube_token.pickle  ← Auto-created after first YouTube login
-├── SETUP.md              ← This file
+├── viralclip.py            ← Main script (run this)
+├── SETUP.md                ← This file
+├── client_secret.json      ← YouTube API (optional, you add this)
+├── youtube_token.pickle    ← Auto-created after first YouTube login
 └── viral_output/
-    ├── source.mp4        ← Downloaded video
-    ├── transcript.vtt    ← Subtitles
+    ├── source.mp4          ← Downloaded video
+    ├── transcript.vtt      ← Subtitles
     └── clips/
         ├── clip_01_raw.mp4
         ├── clip_01_final.mp4   ← Ready to upload!
         ├── clip_02_final.mp4
         └── clips_metadata.json
 ```
+
+---
+
+## Website
+
+The `index.html` file is a standalone web app version of the tool.
+It uses the Groq API directly from the browser — no backend needed.
+
+To host it free:
+1. Push to GitHub
+2. Deploy on Vercel (vercel.com) — free forever
+3. Share your URL
